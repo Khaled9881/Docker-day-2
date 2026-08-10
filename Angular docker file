@@ -1,0 +1,23 @@
+# Stage 1: Build Angular App
+FROM node:20-alpine AS build
+WORKDIR /app
+
+# Install dependencies first (layer caching)
+COPY package*.json ./
+RUN npm ci
+
+# Copy code and build production bundle
+COPY . .
+RUN npm run build -- --configuration production
+
+# Stage 2: Serve with NGINX
+FROM nginx:alpine AS final
+
+# Copy build artifacts to NGINX root folder
+COPY --from=build /app/dist/my-angular-app/browser /usr/share/nginx/html
+
+# Expose HTTP port
+EXPOSE 80
+
+# Start NGINX in foreground
+CMD ["nginx", "-g", "daemon off;"]
